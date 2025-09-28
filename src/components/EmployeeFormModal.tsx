@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Modal, Button, Form, Spinner, Alert, Image } from "react-bootstrap";
 import api from "@/lib/api";
@@ -17,7 +17,11 @@ type Props = {
   employeeData?: Employee | null;
 };
 
-export default React.memo(function EmployeeFormModal({ show, onHide, employeeData }: Props) {
+export default React.memo(function EmployeeFormModal({
+  show,
+  onHide,
+  employeeData,
+}: Props) {
   const [name, setName] = useState(employeeData?.name || "");
   const [position, setPosition] = useState(employeeData?.position || "");
   const [email, setEmail] = useState(employeeData?.email || "");
@@ -60,63 +64,74 @@ export default React.memo(function EmployeeFormModal({ show, onHide, employeeDat
     return null;
   }, []);
 
-  const onFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) {
-      setFile(null);
-      setPreviewUrl(null);
-      return;
-    }
-    const validationMessage = validateFile(f);
-    if (validationMessage) {
-      setError(validationMessage);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      setFile(null);
-      setPreviewUrl(null);
-    } else {
-      setError(null);
-      setFile(f);
-      // Create preview URL for the selected file
-      const url = URL.createObjectURL(f);
-      setPreviewUrl(url);
-    }
-  }, [validateFile]);
-
-  const handleSubmit = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    try {
-      const form = new FormData();
-      form.append("name", name);
-      form.append("position", position);
-      form.append("email", email);
-      if (file) form.append("photo", file);
-
-      if (isEdit && employeeData?.id != null) {
-        await api.put(`/employees/${employeeData.id}`, form);
+  const onFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const f = e.target.files?.[0];
+      if (!f) {
+        setFile(null);
+        setPreviewUrl(null);
+        return;
+      }
+      const validationMessage = validateFile(f);
+      if (validationMessage) {
+        setError(validationMessage);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        setFile(null);
+        setPreviewUrl(null);
       } else {
-        await api.post("/employees", form);
+        setError(null);
+        setFile(f);
+        // Create preview URL for the selected file
+        const url = URL.createObjectURL(f);
+        setPreviewUrl(url);
       }
+    },
+    [validateFile]
+  );
 
-      // Notify parent via DOM event without adding extra props
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("employee:saved"));
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setSubmitting(true);
+      setError(null);
+      try {
+        const form = new FormData();
+        form.append("name", name);
+        form.append("position", position);
+        form.append("email", email);
+        if (file) form.append("photo", file);
+
+        if (isEdit && employeeData?.id != null) {
+          await api.put(`/employees/${employeeData.id}`, form);
+        } else {
+          await api.post("/employees", form);
+        }
+
+        // Notify parent via DOM event without adding extra props
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("employee:saved"));
+        }
+        onHide();
+      } catch (err: any) {
+        const message =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Gagal menyimpan data";
+        setError(message);
+      } finally {
+        setSubmitting(false);
       }
-      onHide();
-    } catch (err: any) {
-      const message = err?.response?.data?.message || err?.message || "Gagal menyimpan data";
-      setError(message);
-    } finally {
-      setSubmitting(false);
-    }
-  }, [name, position, email, file, isEdit, employeeData, onHide]);
+    },
+    [name, position, email, file, isEdit, employeeData, onHide]
+  );
 
   return (
     <Modal show={show} onHide={onHide} centered>
       <Form onSubmit={handleSubmit} encType="multipart/form-data">
         <Modal.Header closeButton>
-          <Modal.Title>{isEdit ? "Edit Pegawai" : "Tambah Pegawai"}</Modal.Title>
+          <Modal.Title>
+            {isEdit ? "Edit Pegawai" : "Tambah Pegawai"}
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {error && (
@@ -159,7 +174,12 @@ export default React.memo(function EmployeeFormModal({ show, onHide, employeeDat
 
           <Form.Group className="mb-2" controlId="empPhoto">
             <Form.Label>Foto (JPG/JPEG, maks 300KB)</Form.Label>
-            <Form.Control ref={fileInputRef} type="file" accept="image/jpeg,image/jpg" onChange={onFileChange} />
+            <Form.Control
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/jpg"
+              onChange={onFileChange}
+            />
           </Form.Group>
 
           {previewUrl && (
@@ -171,7 +191,9 @@ export default React.memo(function EmployeeFormModal({ show, onHide, employeeDat
                 height={64}
                 rounded
               />
-              <small className="text-muted">Preview foto yang akan diupload</small>
+              <small className="text-muted">
+                Preview foto yang akan diupload
+              </small>
             </div>
           )}
 
@@ -198,7 +220,8 @@ export default React.memo(function EmployeeFormModal({ show, onHide, employeeDat
           <Button type="submit" variant="primary" disabled={submitting}>
             {submitting ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" /> Menyimpan...
+                <Spinner animation="border" size="sm" className="me-2" />{" "}
+                Menyimpan...
               </>
             ) : isEdit ? (
               "Update"
